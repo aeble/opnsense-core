@@ -1007,6 +1007,34 @@ function interface_ppps_hardware($device)
     return $devices;
 }
 
+function interface_ppps_carp_leader()
+{
+    /*
+     * The CARP VIP that all PPP links follow when "Disconnect dialup
+     * interfaces" is combined with a VIP.  Without one the links follow
+     * CARP on their own parent device.
+     */
+    $hasync = config_read_array('hasync', false);
+
+    if (empty($hasync['disconnectppps']) || empty($hasync['disconnectpppsvip'])) {
+        return null;
+    }
+
+    foreach ((new \OPNsense\Interfaces\Vip())->vip->iterateItems() as $uuid => $vip) {
+        if ($uuid == $hasync['disconnectpppsvip'] && $vip->mode->isEqual('carp')) {
+            return [
+                'vhid' => $vip->vhid->getValue(),
+                'device' => get_real_interface($vip->interface->getValue()),
+            ];
+        }
+    }
+
+    /* a stale reference must not keep the uplink down */
+    log_msg('CARP VIP for dialup not found, PPP links do not follow CARP', LOG_WARNING);
+
+    return null;
+}
+
 function interface_ppps_reset($interface, $suspend, $ifcfg, $ppps)
 {
     if (!interface_ppps_capable($ifcfg, $ppps)) {

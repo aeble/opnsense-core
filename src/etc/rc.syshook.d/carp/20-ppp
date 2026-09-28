@@ -51,9 +51,19 @@ if (!in_array($type, ['BACKUP', 'INIT', 'MASTER'])) {
 
 list ($vhid, $iface) = explode('@', $subsystem);
 
+/* with a selected VIP all PPP links follow its events only */
+$leader = interface_ppps_carp_leader();
+if ($leader !== null && ($leader['vhid'] != $vhid || $leader['device'] != $iface)) {
+    exit(0);
+}
+
 foreach (config_read_array('interfaces', false) as $ifkey => $interface) {
-    /* XXX this ignores MLPPP but also reduces complexity */
-    if (interface_ppps_hardware($interface['if']) != [$iface]) {
+    if ($leader !== null) {
+        if (!isset($interface['enable']) || !interface_ppps_bound($ifkey)) {
+            continue;
+        }
+    } elseif (interface_ppps_hardware($interface['if']) != [$iface]) {
+        /* XXX this ignores MLPPP but also reduces complexity */
         continue;
     }
 
