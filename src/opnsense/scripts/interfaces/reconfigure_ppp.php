@@ -38,6 +38,12 @@ function ppp_carp_defer($interface)
         return false;
     }
 
+    $leader = interface_ppps_carp_leader();
+    if ($leader !== null) {
+        $carp = legacy_interface_details($leader['device'])['carp'][$leader['vhid']] ?? [];
+        return ($carp['status'] ?? '') != 'MASTER';
+    }
+
     $ports = interface_ppps_hardware(get_real_interface($interface));
 
     /* XXX this ignores MLPPP but also reduces complexity */
@@ -72,7 +78,7 @@ if (!interface_ppps_bound($interface)) {
 }
 
 if (ppp_carp_defer($interface)) {
-    log_msg("PPP start skipped on '{$interface}', no parent device is CARP MASTER");
+    log_msg("PPP start skipped on '{$interface}', CARP is not MASTER");
     exit(1);
 }
 
