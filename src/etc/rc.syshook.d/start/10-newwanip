@@ -25,5 +25,6 @@ for PPP in $(find /tmp -type f -name "pppconfigure_*"); do
 	# main connectivity part synchronously (no -d).
 
 	echo "Dialing PPP on ${INTERFACE}"
+	# with "Disconnect dialup interfaces" only the CARP MASTER dials here
 	configctl -q interface ppp configure ${INTERFACE}
 done
